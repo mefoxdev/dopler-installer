@@ -7,20 +7,33 @@ package core
 
 import (
 	"fmt"
-	"io/fs"
+	"runtime"
 	"sort"
 	"sync"
 )
 
-// Platform is the OS-specific part of building an installer. Implementations
+// Integration describes an installed program for OS integration.
+type Integration struct {
+	Manifest *Manifest
+	Dir      string // install directory
+	ExecPath string // absolute path of the main executable
+	// UninstallCmd is a command line that uninstalls the program.
+	UninstallCmd []string
+}
+
+// Platform is the OS-specific part of installing a program. Implementations
 // live in internal/windows, internal/linux and internal/macos and register
 // themselves in init(); commands pull them in with blank imports.
 type Platform interface {
 	// OS returns the GOOS value this platform handles.
 	OS() string
-	// InstallScript returns the installer entry script: its content,
-	// file name inside the bundle and file mode.
-	InstallScript(m *Manifest) (content, name string, mode fs.FileMode)
+	// DefaultInstallDir is where m is installed when the user picks nothing.
+	DefaultInstallDir(m *Manifest) (string, error)
+	// Integrate creates shortcuts / menu entries / registry entries and
+	// returns identifiers of everything it created, for Unintegrate.
+	Integrate(in Integration) (artifacts []string, err error)
+	// Unintegrate removes what Integrate created. Missing items are not errors.
+	Unintegrate(artifacts []string) error
 }
 
 var (
@@ -45,8 +58,11 @@ func PlatformFor(goos string) (Platform, error) {
 	if p, ok := platforms[goos]; ok {
 		return p, nil
 	}
-	return nil, fmt.Errorf("unsupported target OS %q", goos)
+	return nil, fmt.Errorf("unsupported OS %q", goos)
 }
+
+// Host returns the platform of the running OS.
+func Host() (Platform, error) { return PlatformFor(runtime.GOOS) }
 
 // Platforms lists registered OS names.
 func Platforms() []string {
@@ -58,12 +74,4 @@ func Platforms() []string {
 	}
 	sort.Strings(s)
 	return s
-}
-
-// Title returns the display name of the program.
-func (m *Manifest) DisplayName() string {
-	if m.Title != "" {
-		return m.Title
-	}
-	return m.Name
 }

@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH Dopler-packaged-program-exception
 // See LICENSE and LICENSE-EXCEPTION.md.
 
-// Package macos holds macOS-specific installer generation.
+// Package macos holds the macOS-specific part of Dopler: install paths,
+// command-line integration and the native (Cocoa) GUI.
 package macos
 
 import (
-	"fmt"
-	"io/fs"
-	"strings"
+	"os"
+	"path/filepath"
 
 	"github.com/mefoxdev/dopler-installer/internal/core"
 )
@@ -20,17 +20,40 @@ func init() { core.Register(platform{}) }
 
 func (platform) OS() string { return "darwin" }
 
-func (platform) InstallScript(m *core.Manifest) (string, string, fs.FileMode) {
-	root := "$HOME/Applications/" + m.Name
-	s := fmt.Sprintf(`#!/bin/sh
-# %s %s — built with Dopler (https://github.com/mefoxdev/dopler-installer)
-set -e
-DEST="${DOPLER_PREFIX:-%s}"
-HERE="$(cd "$(dirname "$0")" && pwd)"
-mkdir -p "$DEST" "$HOME/.local/bin"
-cp -R "$HERE/payload/." "$DEST/"
-ln -sf "$DEST/%s" "$HOME/.local/bin/%s"
-echo "Installed to $DEST"
-`, m.DisplayName(), m.Version, root, strings.TrimPrefix(m.Exec, "/"), m.Name)
-	return s, "install.sh", 0o755
+func (platform) DefaultInstallDir(m *core.Manifest) (string, error) {
+	h, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(h, "Applications", m.DisplayName()), nil
+}
+
+// Integrate links the executable into ~/.local/bin. .app bundles and
+// Launchpad entries are future work.
+func (platform) Integrate(in core.Integration) ([]string, error) {
+	h, err := os.UserHomeDir()
+	if err != nil {
+		return nil, nil
+	}
+	bin := filepath.Join(h, ".local", "bin")
+	link := filepath.Join(bin, in.Manifest.Name)
+	if _, lerr := os.Lstat(link); !os.IsNotExist(lerr) {
+		return nil, nil // never clobber something else
+	}
+	if err := os.MkdirAll(bin, 0o755); err != nil {
+		return nil, nil
+	}
+	if err := os.Symlink(in.ExecPath, link); err != nil {
+		return nil, nil
+	}
+	return []string{link}, nil
+}
+
+func (platform) Unintegrate(arts []string) error {
+	for _, a := range arts {
+		if err := os.Remove(a); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
+	return nil
 }

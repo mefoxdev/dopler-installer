@@ -3,12 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH Dopler-packaged-program-exception
 // See LICENSE and LICENSE-EXCEPTION.md.
 
-// Package windows holds Windows-specific installer generation.
+// Package windows holds the Windows-specific part of Dopler: install paths,
+// Add/Remove Programs integration and the native (Win32) GUI.
 package windows
 
 import (
-	"fmt"
-	"io/fs"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/mefoxdev/dopler-installer/internal/core"
 )
@@ -19,10 +22,25 @@ func init() { core.Register(platform{}) }
 
 func (platform) OS() string { return "windows" }
 
-func (platform) InstallScript(m *core.Manifest) (string, string, fs.FileMode) {
-	s := fmt.Sprintf("@echo off\r\nrem %s %s — built with Dopler (https://github.com/mefoxdev/dopler-installer)\r\n"+
-		"set DEST=%%LOCALAPPDATA%%\\Programs\\%s\r\nmkdir \"%%DEST%%\" 2>nul\r\n"+
-		"xcopy /E /I /Y \"%%~dp0payload\" \"%%DEST%%\"\r\necho Installed to %%DEST%%\r\n",
-		m.DisplayName(), m.Version, m.Name)
-	return s, "install.bat", 0o644
+func (platform) DefaultInstallDir(m *core.Manifest) (string, error) {
+	base := os.Getenv("LOCALAPPDATA")
+	if base == "" {
+		return "", errors.New("LOCALAPPDATA is not set")
+	}
+	return filepath.Join(base, "Programs", m.DisplayName()), nil
+}
+
+// Integrate adds an Add/Remove Programs entry (per-user). Start menu
+// shortcuts are future work.
+func (platform) Integrate(in core.Integration) ([]string, error) {
+	return integrate(in)
+}
+
+func (platform) Unintegrate(arts []string) error {
+	return unintegrate(arts)
+}
+
+// quoteArg quotes one argument for a Windows command line.
+func quoteArg(s string) string {
+	return `"` + strings.ReplaceAll(s, `"`, `\"`) + `"`
 }
