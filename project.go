@@ -33,6 +33,29 @@ type BuildContext struct {
 	Exec    string // main executable, relative to Dir
 }
 
+// GoBuild compiles the Go package pkg (relative to the project's BaseDir)
+// for this target into ctx.Dir as name (".exe" is added on Windows). Extra
+// ldflags are appended to Project.Ldflags; use it from hooks to build
+// several programs into one package, or to vary flags per OS.
+func (c *BuildContext) GoBuild(pkg, name, ldflags string, goFlags ...string) error {
+	p := c.Project
+	if err := os.MkdirAll(c.Dir, 0o755); err != nil {
+		return err
+	}
+	if c.GOOS == "windows" && !strings.HasSuffix(name, ".exe") {
+		name += ".exe"
+	}
+	ld := strings.TrimSpace(p.Ldflags + " " + ldflags)
+	args := []string{"build", "-trimpath"}
+	if ld != "" {
+		args = append(args, "-ldflags", ld)
+	}
+	args = append(args, p.GoFlags...)
+	args = append(args, goFlags...)
+	args = append(args, "-o", filepath.Join(c.Dir, name), pkg)
+	return runGo(p.BaseDir, c.GOOS, c.GOARCH, p.Env, args)
+}
+
 // HookFunc runs after a target was compiled and before it is packaged. Use
 // it to add files (assets, licenses, config) to ctx.Dir.
 type HookFunc func(ctx *BuildContext) error
@@ -55,6 +78,9 @@ type Project struct {
 	// toolchain for every target. When empty, Manifest must name existing
 	// directories.
 	GoPackage string
+	// With GoPackage empty, hooks (OnBuild) produce the files, e.g. with
+	// BuildContext.GoBuild; set Manifest.Exec to the main executable then.
+
 	// Ldflags and GoFlags are passed to "go build".
 	Ldflags string
 	GoFlags []string
@@ -180,14 +206,16 @@ func (p *Project) Run(o RunOptions) ([]string, error) {
 		dir := p.abs(tg.Dir)
 		ctx := &BuildContext{Project: p, Target: t, GOOS: goos, GOARCH: goarch, Dir: dir, Exec: tg.Exec}
 		ctxs[t] = ctx
-		if p.GoPackage != "" && !o.SkipBuild {
-			if autoDir {
+		if !o.SkipBuild {
+			if autoDir { // staging dir owned by Dopler: start clean
 				if err := os.RemoveAll(dir); err != nil {
 					return nil, err
 				}
 			}
-			if err := p.goBuild(ctx); err != nil {
-				return nil, err
+			if p.GoPackage != "" {
+				if err := p.goBuild(ctx); err != nil {
+					return nil, err
+				}
 			}
 		}
 		for _, key := range []string{"", goos} {
@@ -239,16 +267,7 @@ func (p *Project) Run(o RunOptions) ([]string, error) {
 }
 
 func (p *Project) goBuild(ctx *BuildContext) error {
-	if err := os.MkdirAll(ctx.Dir, 0o755); err != nil {
-		return err
-	}
-	args := []string{"build", "-trimpath"}
-	if p.Ldflags != "" {
-		args = append(args, "-ldflags", p.Ldflags)
-	}
-	args = append(args, p.GoFlags...)
-	args = append(args, "-o", filepath.Join(ctx.Dir, filepath.FromSlash(ctx.Exec)), p.GoPackage)
-	return runGo(p.BaseDir, ctx.GOOS, ctx.GOARCH, p.Env, args)
+	return ctx.GoBuild(p.GoPackage, ctx.Exec, "")
 }
 
 func runGo(dir, goos, goarch string, env []string, args []string) error {
