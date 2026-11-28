@@ -34,6 +34,37 @@ Each OS talks to its own toolkit directly from Go:
 | Windows | Win32   | `golang.org/x/sys/windows`                      |
 | macOS   | Cocoa   | purego + Objective-C runtime                    |
 
+## As a Go library
+
+Add it to any Go project and write a build script, e.g. `cmd/build/main.go`:
+
+```go
+package main
+
+import "github.com/mefoxdev/dopler-installer"
+
+func main() {
+	p := dopler.NewProject("myapp", "1.0.0")
+	p.GoPackage = "./cmd/myapp"          // compiled for every target with plain `go build`
+	p.Manifest.License = "Proprietary"
+	p.Manifest.Targets = map[string]dopler.Target{
+		"linux/amd64": {}, "windows/amd64": {}, "darwin/arm64": {},
+	}
+	dopler.Main(p)
+}
+```
+
+```bash
+go get github.com/mefoxdev/dopler-installer
+go run ./cmd/build -format appimage,dop -installer
+```
+
+Per-OS steps are hooks (`p.OnBuild("linux", func(ctx *dopler.BuildContext) error {...})`),
+so `cmd/build/linux.go`, `windows.go` and `darwin.go` can each register their own
+in `init()`. Use `go run ./cmd/build` for that; `go run ./cmd/build/main.go`
+compiles only that one file. See `examples/build/`. Setup programs
+(`-installer`) are compiled from this module on demand; no prebuilt files needed.
+
 ## Layout
 
 - `cmd/cli`, `cmd/packer`, `cmd/installer` — the three programs
