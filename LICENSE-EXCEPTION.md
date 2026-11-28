@@ -24,7 +24,7 @@ applies as long as:
    under the GPL as described below; and
 2. The installer (or the accompanying documentation) tells the user that
    it was built with Dopler and where to get Dopler's source code
-   (https://github.com/mefoxdev/dopler).
+   (https://github.com/mefoxdev/dopler-installer).
 
 ## Dopler itself stays free
 

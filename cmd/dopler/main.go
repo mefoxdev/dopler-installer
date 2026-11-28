@@ -13,8 +13,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/mefoxdev/dopler/internal/manifest"
-	"github.com/mefoxdev/dopler/internal/pack"
+	"github.com/mefoxdev/dopler-installer/internal/manifest"
+	"github.com/mefoxdev/dopler-installer/internal/pack"
 )
 
 const usage = `Dopler — build installers for your program.

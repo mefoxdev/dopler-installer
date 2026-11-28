@@ -19,7 +19,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/mefoxdev/dopler/internal/manifest"
+	"github.com/mefoxdev/dopler-installer/internal/manifest"
 )
 
 // Build creates one installer bundle per manifest target in outDir and
@@ -105,7 +105,7 @@ func installScript(m *manifest.Manifest, goos string) (script, name string, mode
 		title = m.Name
 	}
 	if goos == "windows" {
-		s := fmt.Sprintf("@echo off\r\nrem %s %s — built with Dopler (https://github.com/mefoxdev/dopler)\r\n"+
+		s := fmt.Sprintf("@echo off\r\nrem %s %s — built with Dopler (https://github.com/mefoxdev/dopler-installer)\r\n"+
 			"set DEST=%%LOCALAPPDATA%%\\Programs\\%s\r\nmkdir \"%%DEST%%\" 2>nul\r\n"+
 			"xcopy /E /I /Y \"%%~dp0payload\" \"%%DEST%%\"\r\necho Installed to %%DEST%%\r\n",
 			title, m.Version, m.Name)
@@ -113,7 +113,7 @@ func installScript(m *manifest.Manifest, goos string) (script, name string, mode
 	}
 	root := "$HOME/.local/share/" + m.Name
 	s := fmt.Sprintf(`#!/bin/sh
-# %s %s — built with Dopler (https://github.com/mefoxdev/dopler)
+# %s %s — built with Dopler (https://github.com/mefoxdev/dopler-installer)
 set -e
 DEST="${DOPLER_PREFIX:-%s}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
