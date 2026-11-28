@@ -1,0 +1,78 @@
+// Doppler — installer builder.
+// Copyright (C) 2026 Doppler contributors
+// SPDX-License-Identifier: GPL-3.0-or-later WITH Doppler-packaged-program-exception
+// See LICENSE and LICENSE-EXCEPTION.md.
+
+// Command doppler packs a program and builds installers for target OSes.
+package main
+
+import (
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/mefoxdev/doppler/internal/manifest"
+	"github.com/mefoxdev/doppler/internal/pack"
+)
+
+const usage = `Doppler — build installers for your program.
+
+Usage:
+  doppler init [-f doppler.json]          write a starter manifest
+  doppler pack [-f doppler.json] [-o out] build installers for all targets
+  doppler version
+`
+
+func main() {
+	if len(os.Args) < 2 {
+		fmt.Fprint(os.Stderr, usage)
+		os.Exit(2)
+	}
+	var err error
+	switch os.Args[1] {
+	case "init":
+		err = cmdInit(os.Args[2:])
+	case "pack":
+		err = cmdPack(os.Args[2:])
+	case "version":
+		fmt.Println("doppler 0.1.0-dev")
+	case "-h", "--help", "help":
+		fmt.Print(usage)
+	default:
+		fmt.Fprintf(os.Stderr, "unknown command %q\n\n%s", os.Args[1], usage)
+		os.Exit(2)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "doppler:", err)
+		os.Exit(1)
+	}
+}
+
+func cmdInit(args []string) error {
+	fs := flag.NewFlagSet("init", flag.ExitOnError)
+	file := fs.String("f", manifest.FileName, "manifest path")
+	fs.Parse(args)
+	if _, err := os.Stat(*file); err == nil {
+		return fmt.Errorf("%s already exists", *file)
+	}
+	data, _ := json.MarshalIndent(manifest.Example(), "", "  ")
+	return os.WriteFile(*file, append(data, '\n'), 0o644)
+}
+
+func cmdPack(args []string) error {
+	fs := flag.NewFlagSet("pack", flag.ExitOnError)
+	file := fs.String("f", manifest.FileName, "manifest path")
+	out := fs.String("o", "out", "output directory")
+	fs.Parse(args)
+	m, err := manifest.Load(*file)
+	if err != nil {
+		return err
+	}
+	paths, err := pack.Build(m, filepath.Dir(*file), *out)
+	for _, p := range paths {
+		fmt.Println("wrote", p)
+	}
+	return err
+}
