@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH Dopler-packaged-program-exception
 // See LICENSE and LICENSE-EXCEPTION.md.
 
-// Command dopler packs a program and builds installers for target OSes.
+// Command cli (built as "dopler") packs a program and builds installers for target OSes.
 package main
 
 import (
@@ -13,8 +13,10 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/mefoxdev/dopler-installer/internal/manifest"
-	"github.com/mefoxdev/dopler-installer/internal/pack"
+	"github.com/mefoxdev/dopler-installer/internal/core"
+	_ "github.com/mefoxdev/dopler-installer/internal/linux"
+	_ "github.com/mefoxdev/dopler-installer/internal/macos"
+	_ "github.com/mefoxdev/dopler-installer/internal/windows"
 )
 
 const usage = `Dopler — build installers for your program.
@@ -52,25 +54,25 @@ func main() {
 
 func cmdInit(args []string) error {
 	fs := flag.NewFlagSet("init", flag.ExitOnError)
-	file := fs.String("f", manifest.FileName, "manifest path")
+	file := fs.String("f", core.FileName, "manifest path")
 	fs.Parse(args)
 	if _, err := os.Stat(*file); err == nil {
 		return fmt.Errorf("%s already exists", *file)
 	}
-	data, _ := json.MarshalIndent(manifest.Example(), "", "  ")
+	data, _ := json.MarshalIndent(core.Example(), "", "  ")
 	return os.WriteFile(*file, append(data, '\n'), 0o644)
 }
 
 func cmdPack(args []string) error {
 	fs := flag.NewFlagSet("pack", flag.ExitOnError)
-	file := fs.String("f", manifest.FileName, "manifest path")
+	file := fs.String("f", core.FileName, "manifest path")
 	out := fs.String("o", "out", "output directory")
 	fs.Parse(args)
-	m, err := manifest.Load(*file)
+	m, err := core.Load(*file)
 	if err != nil {
 		return err
 	}
-	paths, err := pack.Build(m, filepath.Dir(*file), *out)
+	paths, err := core.Build(m, filepath.Dir(*file), *out)
 	for _, p := range paths {
 		fmt.Println("wrote", p)
 	}

@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH Dopler-packaged-program-exception
 // See LICENSE and LICENSE-EXCEPTION.md.
 
-// Package manifest describes a program to be packaged by Dopler.
-package manifest
+// Package core holds the OS-independent part of Dopler: the manifest,
+// the platform registry and the packing pipeline.
+package core
 
 import (
 	"encoding/json"

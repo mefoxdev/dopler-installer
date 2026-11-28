@@ -7,10 +7,18 @@ systems. Written in Go.
 > generated install script (`install.sh` / `install.bat`). Native formats
 > (.deb, .msi, .pkg, self-extracting installers) are planned.
 
+## Layout
+
+- `cmd/cli` — command-line client (`dopler`)
+- `cmd/gui` — graphical client (`dopler-gui`): local web UI in your browser, no cgo
+- `internal/core` — manifest, packing pipeline, platform registry
+- `internal/windows`, `internal/linux`, `internal/macos` — OS-specific installer generation
+
 ## Usage
 
 ```bash
-go build -o dopler ./cmd/dopler
+go build -o dopler ./cmd/cli
+go build -o dopler-gui ./cmd/gui
 ./dopler init            # writes dopler.json
 ./dopler pack -o out     # builds installers for every target
 ```
