@@ -32,9 +32,11 @@ type Manifest struct {
 	Title     string `json:"title"`   // human readable name
 	Version   string `json:"version"` // program version
 	Publisher string `json:"publisher,omitempty"`
-	License   string `json:"license"` // license of the packaged program (informational)
-	Dir       string `json:"dir"`     // default directory with the files to install
-	Exec      string `json:"exec"`    // default main executable, relative to Dir
+	License   string `json:"license"`            // license of the packaged program (informational)
+	Icon      string `json:"icon,omitempty"`     // PNG icon for AppImage, relative to the manifest
+	Terminal  bool   `json:"terminal,omitempty"` // console program (AppImage runs it in a terminal)
+	Dir       string `json:"dir"`                // default directory with the files to install
+	Exec      string `json:"exec"`               // default main executable, relative to Dir
 	// Targets maps "os/arch" (e.g. "linux/amd64") to per-target overrides.
 	Targets map[string]Target `json:"targets"`
 

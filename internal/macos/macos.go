@@ -28,6 +28,14 @@ func (platform) DefaultInstallDir(m *core.Manifest) (string, error) {
 	return filepath.Join(h, "Applications", m.DisplayName()), nil
 }
 
+func (platform) BinDir() (string, error) {
+	h, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(h, ".local", "bin"), nil
+}
+
 // Integrate links the executable into ~/.local/bin. .app bundles and
 // Launchpad entries are future work.
 func (platform) Integrate(in core.Integration) ([]string, error) {

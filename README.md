@@ -8,10 +8,21 @@ in Go; builds with the **official Go toolchain only** (no cgo, no C compiler).
 - **dopler-installer** — native GUI installer; with a package appended it is a
   self-extracting setup program (`dopler pack -installer`)
 
-> Status: early. Linux GUI (GTK 3) is working. Windows (Win32) and macOS
-> (Cocoa) GUIs are written but untested on real machines. Native package
-> formats (.deb, .msi, .pkg), Start-menu shortcuts and `.app` bundles are
-> planned.
+> Status: early. Linux GUI (GTK 3) works; Windows (Win32) and macOS (Cocoa)
+> GUIs compile but are untested on real machines.
+
+## Output formats (`dopler pack -format ...`)
+
+| Format     | What it is                                                        |
+|------------|-------------------------------------------------------------------|
+| `dop`      | Dopler package (zip); installed by `dopler install` or a setup exe |
+| `appimage` | Linux AppImage built in pure Go (embedded type2 runtime + squashfs) |
+| `bin`      | the bare executable, for single-file console utilities            |
+
+`dopler install <file>` also accepts a bare binary or an AppImage: it is
+copied to `~/.local/bin` (Windows: `%LOCALAPPDATA%\Programs\bin`) and
+`dopler uninstall <file>` removes it. Native OS formats (.deb, .msi, .pkg),
+Start-menu shortcuts and `.app` bundles are not planned for now.
 
 ## Native GUI without cgo
 

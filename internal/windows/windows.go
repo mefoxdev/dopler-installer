@@ -30,6 +30,14 @@ func (platform) DefaultInstallDir(m *core.Manifest) (string, error) {
 	return filepath.Join(base, "Programs", m.DisplayName()), nil
 }
 
+func (platform) BinDir() (string, error) {
+	base := os.Getenv("LOCALAPPDATA")
+	if base == "" {
+		return "", errors.New("LOCALAPPDATA is not set")
+	}
+	return filepath.Join(base, "Programs", "bin"), nil
+}
+
 // Integrate adds an Add/Remove Programs entry (per-user). Start menu
 // shortcuts are future work.
 func (platform) Integrate(in core.Integration) ([]string, error) {

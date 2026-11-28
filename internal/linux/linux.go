@@ -50,6 +50,14 @@ func desktopQuote(s string) string {
 	return "\"" + strings.ReplaceAll(q, "\\", "\\\\") + "\""
 }
 
+func (platform) BinDir() (string, error) {
+	h, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(h, ".local", "bin"), nil
+}
+
 func (platform) Integrate(in core.Integration) ([]string, error) {
 	var arts []string
 	d, err := dataHome()

@@ -27,11 +27,13 @@ const usage = `Dopler — pack programs and install them.
 
 Usage:
   dopler init      [-f dopler.json]                 write a starter manifest
-  dopler pack      [-f dopler.json] [-o out] [-t os/arch] [-installer]
-                                                    build .dop packages (and
-                                                    self-extracting installers)
-  dopler install   [-d dir] <file.dop|setup>        install a package
-  dopler uninstall <dir>                            remove an installation
+  dopler pack      [-f dopler.json] [-o out] [-t os/arch] [-format list] [-installer]
+                                                    formats (comma separated):
+                                                    dop (default), appimage, bin
+                                                    -installer adds a self-extracting setup
+  dopler install   [-d dir] <file>                  install a .dop / setup, or a
+                                                    bare binary / AppImage (copied to ~/.local/bin)
+  dopler uninstall <dir|file>                       remove an installation
   dopler info      <file.dop|setup>                 show package contents
   dopler version
 `
@@ -92,6 +94,7 @@ func cmdPack(args []string) error {
 	file := fs.String("f", core.FileName, "manifest path")
 	out := fs.String("o", "out", "output directory")
 	only := fs.String("t", "", "build only this target (os/arch)")
+	formats := fs.String("format", "dop", "output formats, comma separated: "+strings.Join(core.FormatNames(), ", "))
 	inst := fs.Bool("installer", false, "also build self-extracting installers")
 	fs.Parse(args)
 	m, err := core.Load(*file)
@@ -108,19 +111,44 @@ func cmdPack(args []string) error {
 	if err := os.MkdirAll(*out, 0o755); err != nil {
 		return err
 	}
-	base := filepath.Dir(*file)
-	for _, t := range targets {
-		pkg := filepath.Join(*out, core.PackageName(m, t))
-		if err := core.Pack(m, base, t, pkg); err != nil {
+	var fmts []core.Format
+	for _, n := range strings.Split(*formats, ",") {
+		f, err := core.FormatByName(strings.TrimSpace(n))
+		if err != nil {
 			return err
 		}
-		fmt.Println("wrote", pkg)
+		fmts = append(fmts, f)
+	}
+	base := filepath.Dir(*file)
+	built := 0
+	for _, t := range targets {
+		goos, goarch, _ := core.SplitTarget(t)
+		for _, f := range fmts {
+			if !f.Supports(goos, goarch) {
+				if len(targets) == 1 {
+					return fmt.Errorf("format %s does not support %s", f.Name(), t)
+				}
+				fmt.Printf("skip  %s for %s (not supported)\n", f.Name(), t)
+				continue
+			}
+			p, err := core.BuildFormat(m, base, t, *out, f)
+			if err != nil {
+				return fmt.Errorf("%s (%s): %w", t, f.Name(), err)
+			}
+			fmt.Println("wrote", p)
+			built++
+		}
 		if *inst {
+			pkg := filepath.Join(*out, core.PackageName(m, t))
+			if _, err := os.Stat(pkg); err != nil {
+				if err := core.Pack(m, base, t, pkg); err != nil {
+					return err
+				}
+			}
 			stub, err := core.FindStub(t, stubDirs()...)
 			if err != nil {
 				return err
 			}
-			goos, _, _ := core.SplitTarget(t)
 			name := strings.TrimSuffix(core.PackageName(m, t), ".dop") + "-setup"
 			if goos == "windows" {
 				name += ".exe"
@@ -130,7 +158,11 @@ func cmdPack(args []string) error {
 				return err
 			}
 			fmt.Println("wrote", dst)
+			built++
 		}
+	}
+	if built == 0 {
+		return fmt.Errorf("nothing was built")
 	}
 	return nil
 }
@@ -144,6 +176,14 @@ func cmdInstall(args []string) error {
 	}
 	p, err := core.OpenPackage(fs.Arg(0))
 	if err != nil {
+		if core.IsExecutableFile(fs.Arg(0)) { // bare binary or AppImage
+			dest, ierr := core.InstallBinary(fs.Arg(0), *dir)
+			if ierr != nil {
+				return ierr
+			}
+			fmt.Println("Installed", dest)
+			return nil
+		}
 		return err
 	}
 	defer p.Close()
@@ -166,7 +206,14 @@ func cmdInstall(args []string) error {
 
 func cmdUninstall(args []string) error {
 	if len(args) != 1 {
-		return fmt.Errorf("usage: dopler uninstall <dir>")
+		return fmt.Errorf("usage: dopler uninstall <dir|file>")
+	}
+	if st, err := os.Stat(args[0]); err == nil && !st.IsDir() {
+		if err := core.UninstallBinary(args[0]); err != nil {
+			return err
+		}
+		fmt.Println("Removed", args[0])
+		return nil
 	}
 	rc, err := core.ReadReceipt(args[0])
 	if err != nil {

@@ -29,6 +29,8 @@ type Platform interface {
 	OS() string
 	// DefaultInstallDir is where m is installed when the user picks nothing.
 	DefaultInstallDir(m *Manifest) (string, error)
+	// BinDir is where single-file programs (bare binaries, AppImages) go.
+	BinDir() (string, error)
 	// Integrate creates shortcuts / menu entries / registry entries and
 	// returns identifiers of everything it created, for Unintegrate.
 	Integrate(in Integration) (artifacts []string, err error)
