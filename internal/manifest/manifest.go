@@ -1,9 +1,9 @@
-// Doppler — installer builder.
-// Copyright (C) 2026 Doppler contributors
-// SPDX-License-Identifier: GPL-3.0-or-later WITH Doppler-packaged-program-exception
+// Dopler — installer builder.
+// Copyright (C) 2026 Dopler contributors
+// SPDX-License-Identifier: GPL-3.0-or-later WITH Dopler-packaged-program-exception
 // See LICENSE and LICENSE-EXCEPTION.md.
 
-// Package manifest describes a program to be packaged by Doppler.
+// Package manifest describes a program to be packaged by Dopler.
 package manifest
 
 import (
@@ -14,9 +14,9 @@ import (
 )
 
 // FileName is the default manifest file name.
-const FileName = "doppler.json"
+const FileName = "dopler.json"
 
-// Manifest is the contents of doppler.json.
+// Manifest is the contents of dopler.json.
 type Manifest struct {
 	Name    string `json:"name"`    // short id: letters, digits, '-', '_'
 	Title   string `json:"title"`   // human readable name

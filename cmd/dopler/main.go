@@ -1,9 +1,9 @@
-// Doppler — installer builder.
-// Copyright (C) 2026 Doppler contributors
-// SPDX-License-Identifier: GPL-3.0-or-later WITH Doppler-packaged-program-exception
+// Dopler — installer builder.
+// Copyright (C) 2026 Dopler contributors
+// SPDX-License-Identifier: GPL-3.0-or-later WITH Dopler-packaged-program-exception
 // See LICENSE and LICENSE-EXCEPTION.md.
 
-// Command doppler packs a program and builds installers for target OSes.
+// Command dopler packs a program and builds installers for target OSes.
 package main
 
 import (
@@ -13,16 +13,16 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/mefoxdev/doppler/internal/manifest"
-	"github.com/mefoxdev/doppler/internal/pack"
+	"github.com/mefoxdev/dopler/internal/manifest"
+	"github.com/mefoxdev/dopler/internal/pack"
 )
 
-const usage = `Doppler — build installers for your program.
+const usage = `Dopler — build installers for your program.
 
 Usage:
-  doppler init [-f doppler.json]          write a starter manifest
-  doppler pack [-f doppler.json] [-o out] build installers for all targets
-  doppler version
+  dopler init [-f dopler.json]          write a starter manifest
+  dopler pack [-f dopler.json] [-o out] build installers for all targets
+  dopler version
 `
 
 func main() {
@@ -37,7 +37,7 @@ func main() {
 	case "pack":
 		err = cmdPack(os.Args[2:])
 	case "version":
-		fmt.Println("doppler 0.1.0-dev")
+		fmt.Println("dopler 0.1.0-dev")
 	case "-h", "--help", "help":
 		fmt.Print(usage)
 	default:
@@ -45,7 +45,7 @@ func main() {
 		os.Exit(2)
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "doppler:", err)
+		fmt.Fprintln(os.Stderr, "dopler:", err)
 		os.Exit(1)
 	}
 }

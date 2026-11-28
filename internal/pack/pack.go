@@ -1,6 +1,6 @@
-// Doppler — installer builder.
-// Copyright (C) 2026 Doppler contributors
-// SPDX-License-Identifier: GPL-3.0-or-later WITH Doppler-packaged-program-exception
+// Dopler — installer builder.
+// Copyright (C) 2026 Dopler contributors
+// SPDX-License-Identifier: GPL-3.0-or-later WITH Dopler-packaged-program-exception
 // See LICENSE and LICENSE-EXCEPTION.md.
 
 // Package pack builds per-OS installer bundles for a program.
@@ -19,7 +19,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/mefoxdev/doppler/internal/manifest"
+	"github.com/mefoxdev/dopler/internal/manifest"
 )
 
 // Build creates one installer bundle per manifest target in outDir and
@@ -105,7 +105,7 @@ func installScript(m *manifest.Manifest, goos string) (script, name string, mode
 		title = m.Name
 	}
 	if goos == "windows" {
-		s := fmt.Sprintf("@echo off\r\nrem %s %s — built with Doppler (https://github.com/mefoxdev/doppler)\r\n"+
+		s := fmt.Sprintf("@echo off\r\nrem %s %s — built with Dopler (https://github.com/mefoxdev/dopler)\r\n"+
 			"set DEST=%%LOCALAPPDATA%%\\Programs\\%s\r\nmkdir \"%%DEST%%\" 2>nul\r\n"+
 			"xcopy /E /I /Y \"%%~dp0payload\" \"%%DEST%%\"\r\necho Installed to %%DEST%%\r\n",
 			title, m.Version, m.Name)
@@ -113,9 +113,9 @@ func installScript(m *manifest.Manifest, goos string) (script, name string, mode
 	}
 	root := "$HOME/.local/share/" + m.Name
 	s := fmt.Sprintf(`#!/bin/sh
-# %s %s — built with Doppler (https://github.com/mefoxdev/doppler)
+# %s %s — built with Dopler (https://github.com/mefoxdev/dopler)
 set -e
-DEST="${DOPPLER_PREFIX:-%s}"
+DEST="${DOPLER_PREFIX:-%s}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$DEST" "$HOME/.local/bin"
 cp -R "$HERE/payload/." "$DEST/"
